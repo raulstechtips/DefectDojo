@@ -1,0 +1,16 @@
+apiVersion: v2
+name: defectdojo
+description: DefectDojo with CloudNativePG, Redis, and a Traefik route
+type: application
+version: 0.1.0
+appVersion: "3.5.400"
+dependencies:
+  - name: defectdojo
+    version: 1.9.74
+    repository: https://charts.defectdojo.com
+  - name: cnpg-cluster
+    version: 0.2.0-main-60e1817-6
+    repository: oci://ghcr.io/raulstechtips/charts
+  - name: redis
+    version: 0.1.0-main-4353890-1
+    repository: oci://ghcr.io/raulstechtips/charts

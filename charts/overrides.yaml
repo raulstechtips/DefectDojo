@@ -1,0 +1,29 @@
+global:
+  activeProfile: dev
+
+ingressRoute:
+  enabled: true
+  host: dojo.dev.raulstechtips.dev
+  tlsSecretName: dev-raulstechtips-tls
+
+cnpg-cluster:
+  instances: 1
+  storage:
+    storageClass: longhorn-storage-class-replicas-1
+  walStorage:
+    storageClass: longhorn-storage-class-replicas-1
+  tls:
+    enabled: false
+  backup:
+    enabled: false
+
+redis:
+  # The Redis chart preserves the generated password on connected Helm upgrades.
+  auth:
+    existingSecret: ""
+
+defectdojo:
+  host: dojo.dev.raulstechtips.dev
+  siteUrl: https://dojo.dev.raulstechtips.dev
+  # Upstream creates this Secret once with a pre-install hook and keeps it.
+  createSecret: true

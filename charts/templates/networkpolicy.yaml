@@ -1,0 +1,65 @@
+{{- if eq (include "defectdojo-wrapper.activeProfile" .) "prod" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-defectdojo
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "defectdojo-wrapper.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: defectdojo
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ index .Values "cnpg-cluster" "fullnameOverride" }}
+      ports:
+        - {port: 5432, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - {port: 6379, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-django
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "defectdojo-wrapper.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: defectdojo
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      defectdojo.org/component: django
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.traefik.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.traefik.podLabels | nindent 14 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+{{- end }}

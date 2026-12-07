@@ -1,0 +1,55 @@
+suite: Production traffic and profile selection
+templates:
+  - templates/networkpolicy.yaml
+tests:
+  - it: restricts application egress to DNS database and Redis
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.policyTypes
+          value: [Ingress, Egress]
+      - equal:
+          path: spec.ingress
+          value: []
+      - lengthEqual:
+          path: spec.egress
+          count: 3
+  - it: permits only selected Traefik pods to reach Django
+    documentIndex: 1
+    set:
+      networkPolicy.traefik.namespace: edge
+      networkPolicy.traefik.podLabels:
+        app.kubernetes.io/name: edge-router
+    asserts:
+      - equal:
+          path: spec.ingress[0].from[0]
+          value:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: edge
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: edge-router
+      - equal:
+          path: spec.ingress[0].ports
+          value: [{port: 8080, protocol: TCP}]
+  - it: global dev overrides local prod
+    set:
+      activeProfile: prod
+      global.activeProfile: dev
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: global prod overrides local dev
+    set:
+      activeProfile: dev
+      global.activeProfile: prod
+    asserts:
+      - hasDocuments:
+          count: 2
+  - it: local dev omits application policies when global is absent
+    set:
+      activeProfile: dev
+    asserts:
+      - hasDocuments:
+          count: 0
