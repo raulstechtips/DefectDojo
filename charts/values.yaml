@@ -90,6 +90,11 @@ defectdojo:
     ingress:
       enabled: false
     automountServiceAccountToken: false
+    nginx:
+      containerSecurityContext:
+        # The image's startup script writes group-0-owned configuration files.
+        # Keep UID 1001 and the shared non-root security restrictions.
+        runAsGroup: 0
     uwsgi:
       resources:
         requests:

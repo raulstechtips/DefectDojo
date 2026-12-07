@@ -1,0 +1,27 @@
+suite: Nginx image filesystem permissions
+templates:
+  - charts/defectdojo/templates/django-deployment.yaml
+tests:
+  - it: permits nginx image group access while keeping its nonroot security restrictions
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: nginx
+      - equal:
+          path: spec.template.spec.containers[1].securityContext.runAsGroup
+          value: 0
+      - equal:
+          path: spec.template.spec.containers[1].securityContext.runAsUser
+          value: 1001
+      - equal:
+          path: spec.template.spec.containers[1].securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.containers[1].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.containers[1].securityContext.capabilities.drop
+          value: [ALL]
+      - equal:
+          path: spec.template.spec.securityContext.runAsGroup
+          value: 1001
