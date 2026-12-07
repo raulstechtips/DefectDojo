@@ -1,0 +1,26 @@
+{{- if eq (include "defectdojo-wrapper.activeProfile" .) "prod" -}}
+{{- $app := .Values.defectdojo -}}
+{{- if not $app.securityContext.enabled -}}
+{{- fail "prod requires defectdojo.securityContext.enabled" -}}
+{{- end -}}
+{{- range $path := list "django.nginx" "django.uwsgi" "celery.beat" "celery.worker" "initializer" "dbMigrationChecker" -}}
+{{- $context := include "helpers.securityContext" (list $app "securityContext.containerSecurityContext" (printf "%s.containerSecurityContext" $path)) | fromYaml -}}
+{{- if or (not $context.runAsNonRoot) (eq (int $context.runAsUser) 0) $context.allowPrivilegeEscalation $context.privileged -}}
+{{- fail (printf "prod requires a non-root container without privilege escalation (%s)" $path) -}}
+{{- end -}}
+{{- if or (not (has "ALL" ($context.capabilities.drop | default list))) (not (empty $context.capabilities.add)) -}}
+{{- fail (printf "prod requires dropping ALL capabilities without additions (%s)" $path) -}}
+{{- end -}}
+{{- if ne ($context.seccompProfile.type | default "") "RuntimeDefault" -}}
+{{- fail (printf "prod requires RuntimeDefault seccomp (%s)" $path) -}}
+{{- end -}}
+{{- end -}}
+{{- range $component := list $app.django $app.celery.beat $app.celery.worker $app.initializer -}}
+{{- if $component.automountServiceAccountToken -}}
+{{- fail "prod requires automountServiceAccountToken=false for DefectDojo workloads" -}}
+{{- end -}}
+{{- end -}}
+{{- if $app.networkPolicy.enabled -}}
+{{- fail "prod uses the wrapper NetworkPolicy; disable defectdojo.networkPolicy.enabled" -}}
+{{- end -}}
+{{- end -}}

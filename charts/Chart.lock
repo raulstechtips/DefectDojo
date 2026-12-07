@@ -1,0 +1,12 @@
+dependencies:
+- name: defectdojo
+  repository: https://charts.defectdojo.com
+  version: 1.9.74
+- name: cnpg-cluster
+  repository: oci://ghcr.io/raulstechtips/charts
+  version: 0.2.0-main-60e1817-6
+- name: redis
+  repository: oci://ghcr.io/raulstechtips/charts
+  version: 0.1.0-main-4353890-1
+digest: sha256:0af31cbdd9f59d479587b0bb3bf320120b8912b9aff53f7b034034b11cd625b9
+generated: "2026-12-07T11:49:49.041947-05:00"

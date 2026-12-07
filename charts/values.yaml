@@ -1,0 +1,133 @@
+# Environment settings belong in deployment overrides. Never put secret values here.
+activeProfile: prod
+global: {}
+
+ingressRoute:
+  enabled: false
+  host: ""
+  tlsSecretName: ""
+  ingressClass: traefik-external
+  entryPoints: [websecure]
+
+networkPolicy:
+  traefik:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik
+
+cnpg-cluster:
+  fullnameOverride: defectdojo-cnpg-cluster
+  storage:
+    size: 5Gi
+  walStorage:
+    size: 2Gi
+  networkPolicy:
+    clients:
+      - matchLabels:
+          app.kubernetes.io/name: defectdojo
+
+redis:
+  fullnameOverride: defectdojo-redis
+  mode: standalone
+  auth:
+    existingSecret: defectdojo-redis-credentials
+    passwordKey: password
+  tls:
+    enabled: false
+
+defectdojo:
+  fullnameOverride: defectdojo
+  imagePullPolicy: IfNotPresent
+  createSecret: false
+  createPostgresqlSecret: false
+  createValkeySecret: false
+  postgresql:
+    enabled: false
+    auth:
+      username: app
+      database: app
+      existingSecret: defectdojo-cnpg-cluster-app
+      secretKeys:
+        userPasswordKey: password
+  postgresServer: defectdojo-cnpg-cluster-rw
+  valkey:
+    enabled: false
+    auth:
+      existingSecret: defectdojo-redis-credentials
+      existingSecretPasswordKey: password
+  redisServer: defectdojo-redis
+  redisScheme: redis
+  redisPort: 6379
+  # The wrapper provides the production NetworkPolicy. Upstream also opens Django
+  # ingress to all sources, so do not enable its policy.
+  networkPolicy:
+    enabled: false
+  securityContext:
+    enabled: true
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      allowPrivilegeEscalation: false
+      privileged: false
+      capabilities:
+        drop: [ALL]
+      seccompProfile:
+        type: RuntimeDefault
+  extraEnv:
+    - name: PGSSLMODE
+      value: require
+  extraConfigs:
+    DD_SESSION_COOKIE_SECURE: "True"
+    DD_CSRF_COOKIE_SECURE: "True"
+  django:
+    ingress:
+      enabled: false
+    automountServiceAccountToken: false
+    uwsgi:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          cpu: "2"
+          memory: 1Gi
+      appSettings:
+        processes: 2
+        threads: 2
+    mediaPersistentVolume:
+      enabled: true
+      type: pvc
+      persistentVolumeClaim:
+        create: true
+        size: 5Gi
+        accessModes: [ReadWriteMany]
+        storageClassName: longhorn-storage-class-replicas-1
+  celery:
+    beat:
+      automountServiceAccountToken: false
+    worker:
+      automountServiceAccountToken: false
+  initializer:
+    automountServiceAccountToken: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: "2"
+        memory: 1Gi
+  dbMigrationChecker:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 512Mi

@@ -1,0 +1,25 @@
+suite: Dev web route
+templates:
+  - templates/ingressroute.yaml
+tests:
+  - it: routes the requested dev hostname to the Django service with TLS
+    values:
+      - ../overrides.yaml
+    asserts:
+      - equal:
+          path: spec.routes[0].match
+          value: Host(`dojo.dev.raulstechtips.dev`)
+      - equal:
+          path: spec.routes[0].services[0]
+          value: {name: defectdojo-django, port: 80}
+      - equal:
+          path: spec.tls.secretName
+          value: dev-raulstechtips-tls
+  - it: rejects a route without a TLS secret
+    values:
+      - ../overrides.yaml
+    set:
+      ingressRoute.tlsSecretName: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: ingressRoute.tlsSecretName is required

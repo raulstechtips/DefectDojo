@@ -1,0 +1,53 @@
+suite: Production workload security
+templates:
+  - templates/validate.yaml
+tests:
+  - it: accepts the production security defaults
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: rejects disabled security contexts in production
+    set:
+      defectdojo.securityContext.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: prod requires defectdojo.securityContext.enabled
+  - it: global production prevents local dev from bypassing validation
+    set:
+      activeProfile: dev
+      global.activeProfile: prod
+      defectdojo.securityContext.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: prod requires defectdojo.securityContext.enabled
+  - it: permits an explicit global dev profile
+    set:
+      global.activeProfile: dev
+      defectdojo.securityContext.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: rejects privilege escalation
+    set:
+      defectdojo.securityContext.containerSecurityContext.allowPrivilegeEscalation: true
+    asserts:
+      - failedTemplate:
+          errorMessage: prod requires a non-root container without privilege escalation (django.nginx)
+  - it: rejects missing capability restrictions
+    set:
+      defectdojo.securityContext.containerSecurityContext.capabilities.drop: []
+    asserts:
+      - failedTemplate:
+          errorMessage: prod requires dropping ALL capabilities without additions (django.nginx)
+  - it: rejects unconfined seccomp
+    set:
+      defectdojo.securityContext.containerSecurityContext.seccompProfile.type: Unconfined
+    asserts:
+      - failedTemplate:
+          errorMessage: prod requires RuntimeDefault seccomp (django.nginx)
+  - it: rejects an initializer API token
+    set:
+      defectdojo.initializer.automountServiceAccountToken: true
+    asserts:
+      - failedTemplate:
+          errorMessage: prod requires automountServiceAccountToken=false for DefectDojo workloads
